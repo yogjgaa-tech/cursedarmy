@@ -19,7 +19,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.7"
-      - name: Install Android SDK and Debian package tools
+      - name: Install Android SDK and Debian package
         run: |
           sdkmanager "platforms;android-34" "build-tools;34.0.0"
           sudo apt-get update
