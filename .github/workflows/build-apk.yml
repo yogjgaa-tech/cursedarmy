@@ -1,0 +1,48 @@
+name: Build CursedArmy APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main", "master" ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - name: Install Android SDK and Debian package tools
+        run: |
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev python3
+      - name: Fetch Termux ARM64 proot and shared-library dependencies
+        run: |
+          set -euo pipefail
+          mkdir -p app/src/main/assets/proot/aarch64/lib
+          python3 scripts/fetch_termux_proot.py
+      - name: Fetch official noVNC release assets
+        run: |
+          set -euo pipefail
+          mkdir -p app/src/main/assets/novnc
+          curl -fL --retry 3 https://github.com/novnc/noVNC/archive/refs/tags/v1.7.0.tar.gz -o /tmp/novnc.tar.gz
+          mkdir -p /tmp/novnc
+          tar -xzf /tmp/novnc.tar.gz -C /tmp/novnc --strip-components=1
+          cp -R /tmp/novnc/app /tmp/novnc/core /tmp/novnc/vendor app/src/main/assets/novnc/
+          cp /tmp/novnc/vnc.html /tmp/novnc/LICENSE.txt app/src/main/assets/novnc/
+      - name: Build debug APK
+        run: gradle --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CursedArmy-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

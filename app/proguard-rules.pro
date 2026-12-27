@@ -1,0 +1,3 @@
+-keep class fi.iki.elonen.** { *; }
+-keep class org.apache.commons.compress.** { *; }
+-keep class com.cursedarmy.data.** { *; }
